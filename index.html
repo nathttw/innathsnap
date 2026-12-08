@@ -2,238 +2,281 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="copyright" content="nternath" />
-  <title>innath snap — © nternath</title>
+  <title>Innath Snap — nternath</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@600;700&family=Sora:wght@600;700;800&display=swap');
+
+    :root {
+      --ease-native: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
     html, body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #09090b;
+      background-color: #050507;
       color: #fafafa;
       overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
     }
+
+    .font-sora {
+      font-family: 'Sora', sans-serif;
+    }
+
     .ig-gradient {
-      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
     }
+
     .ig-ring {
-      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
       padding: 2.5px;
     }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .view-panel {
+      transition: opacity 0.24s var(--ease-native), transform 0.28s var(--ease-native);
+      will-change: opacity, transform;
+    }
+
     .shutter-btn {
-      transition: transform 0.12s ease;
+      transition: transform 0.16s var(--ease-native);
+      will-change: transform;
     }
     .shutter-btn:active {
-      transform: scale(0.9);
+      transform: scale(0.88);
     }
+
+    .shutter-flash {
+      animation: flashAnim 0.26s ease-out forwards;
+    }
+    @keyframes flashAnim {
+      0% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+
     .text-overlay-item {
       touch-action: none;
       user-select: none;
       cursor: grab;
+      will-change: transform, left, top;
+      transition: box-shadow 0.18s ease;
     }
     .text-overlay-item:active {
       cursor: grabbing;
     }
+
+    input[type="text"], textarea {
+      -webkit-user-select: text;
+      user-select: text;
+      font-size: 16px;
+    }
+
+    input[type="range"].pro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].pro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center bg-zinc-950 text-zinc-50">
-  <div id="innath-snap-root" class="w-full max-w-md h-[100dvh] sm:h-[860px] sm:max-h-[94dvh] sm:rounded-3xl sm:border sm:border-zinc-800 bg-zinc-950 flex flex-col overflow-hidden relative shadow-2xl">
+<body class="w-full h-full flex items-center justify-center bg-[#050507] text-zinc-50">
+  <div id="innath-snap-root" class="w-full max-w-md h-[100dvh] sm:h-[860px] sm:max-h-[94dvh] sm:rounded-[32px] sm:border sm:border-white/10 bg-black flex flex-col overflow-hidden relative shadow-2xl">
 
-    <!-- Top Header -->
-    <header class="flex items-center justify-between px-4 py-3 border-b border-zinc-900 bg-zinc-950/90 backdrop-blur z-20 shrink-0">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl ig-gradient flex items-center justify-center shadow-md">
-          <i data-lucide="aperture" class="w-4 h-4 text-white"></i>
-        </div>
-        <div>
-          <h1 class="text-base font-bold tracking-tight leading-none">innath snap</h1>
-          <p class="text-[10px] text-zinc-400 mt-0.5">© nternath • 24h Ephemeral</p>
-        </div>
+    <!-- Minimal Native Top Bar: Left = อัปรูป, Center = Innath Snap (Sora), Right = ดูรูปทั้งหมด -->
+    <header class="grid grid-cols-3 items-center px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 bg-gradient-to-b from-black/85 via-black/50 to-transparent absolute top-0 inset-x-0 z-30 pointer-events-none">
+      <div class="flex justify-start pointer-events-auto">
+        <label class="px-3 py-1.5 rounded-full bg-white/12 hover:bg-white/20 active:scale-95 backdrop-blur-md text-xs font-semibold text-white cursor-pointer transition">
+          อัปรูป
+          <input id="file-input-top" type="file" accept="image/*" class="hidden" />
+        </label>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button id="btn-tab-camera" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-950 transition flex items-center gap-1.5">
-          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-          <span>ถ่ายรูป</span>
+
+      <div class="flex justify-center pointer-events-auto">
+        <button id="btn-brand-home" class="font-sora text-[17px] font-bold tracking-tight text-white drop-shadow-sm active:opacity-75 transition">
+          Innath Snap
         </button>
-        <button id="btn-tab-feed" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5 relative">
-          <i data-lucide="images" class="w-3.5 h-3.5"></i>
-          <span>ดูทั้งหมด</span>
-          <span id="feed-count-badge" class="hidden px-1.5 py-0.2 text-[10px] rounded-full ig-gradient text-white font-bold">0</span>
+      </div>
+
+      <div class="flex justify-end pointer-events-auto">
+        <button id="btn-tab-feed" class="px-3 py-1.5 rounded-full bg-white/12 hover:bg-white/20 active:scale-95 backdrop-blur-md text-xs font-semibold text-white transition flex items-center gap-1.5">
+          <span>ดูรูปทั้งหมด</span>
+          <span id="feed-count-badge" class="hidden px-1.5 py-0.5 text-[10px] leading-none rounded-full ig-gradient text-white font-bold">0</span>
         </button>
       </div>
     </header>
 
-    <!-- Upload Queue Strip (Visible whenever items are queued/uploading/retrying) -->
-    <div id="upload-queue-bar" class="hidden bg-zinc-900/95 border-b border-zinc-800 px-3 py-2 space-y-2 z-20 shrink-0 max-h-36 overflow-y-auto no-scrollbar"></div>
+    <!-- Upload Queue Strip -->
+    <div id="upload-queue-bar" class="hidden absolute top-[calc(env(safe-area-inset-top)+56px)] inset-x-3 z-30 space-y-1.5 max-h-36 overflow-y-auto no-scrollbar"></div>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 relative overflow-hidden flex flex-col">
+    <!-- Main Content -->
+    <main class="flex-1 relative overflow-hidden flex flex-col bg-black">
 
       <!-- VIEW 1: CAMERA -->
-      <section id="view-camera" class="flex-1 relative flex flex-col bg-black overflow-hidden">
+      <section id="view-camera" class="view-panel flex-1 relative flex flex-col bg-black overflow-hidden">
         <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div id="shutter-flash-layer" class="pointer-events-none absolute inset-0 bg-white opacity-0 z-20"></div>
 
-        <!-- Camera Fallback State -->
-        <div id="camera-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-zinc-950">
-          <div class="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4">
-            <i data-lucide="camera-off" class="w-8 h-8 text-zinc-400"></i>
-          </div>
-          <p class="text-sm font-semibold text-zinc-200 mb-1">ไม่สามารถเปิดกล้องได้โดยตรง</p>
-          <p id="camera-error-msg" class="text-xs text-zinc-400 mb-5 max-w-xs">อนุญาตการใช้กล้อง หรือเลือกรูปภาพจากเครื่องเพื่อแต่งและอัปโหลดได้ทันที</p>
-          <div class="flex flex-wrap gap-2 justify-center">
-            <button id="btn-retry-camera" class="px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold transition flex items-center gap-1.5">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-              <span>ลองเปิดกล้องอีกครั้ง</span>
-            </button>
-            <label class="px-4 py-2 rounded-full ig-gradient text-white text-xs font-semibold cursor-pointer transition flex items-center gap-1.5">
-              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-              <span>เลือกรูปจากเครื่อง</span>
+        <!-- Camera Fallback -->
+        <div id="camera-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-zinc-950 z-10">
+          <p class="text-sm font-semibold text-zinc-100 mb-1">ไม่สามารถเปิดกล้องได้</p>
+          <p id="camera-error-msg" class="text-xs text-zinc-400 mb-5 max-w-xs">อนุญาตการใช้กล้อง หรือกด "อัปรูป" ที่มุมซ้ายบนเพื่อเลือกรูป</p>
+          <div class="flex gap-2.5">
+            <button id="btn-retry-camera" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-semibold transition">ลองอีกครั้ง</button>
+            <label class="px-4 py-2 rounded-full ig-gradient text-white text-xs font-semibold cursor-pointer active:scale-95 transition">
+              เลือกรูปภาพ
               <input id="file-input-fallback" type="file" accept="image/*" capture="environment" class="hidden" />
             </label>
           </div>
         </div>
 
-        <!-- Top Camera Controls -->
-        <div class="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none z-10">
-          <div class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur text-[11px] font-medium text-zinc-200 flex items-center gap-1.5 pointer-events-auto">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>INSTANT</span>
-          </div>
-          <div class="flex items-center gap-2 pointer-events-auto">
-            <button id="btn-flip-camera" title="สลับกล้อง" class="w-9 h-9 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center hover:bg-black/70 transition">
-              <i data-lucide="switch-camera" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Bottom Shutter Controls -->
-        <div class="absolute bottom-5 inset-x-0 px-6 flex items-center justify-between items-center z-10">
-          <label title="เลือกรูปจากคลัง" class="w-11 h-11 rounded-2xl bg-black/55 backdrop-blur border border-white/20 flex items-center justify-center cursor-pointer hover:bg-black/75 transition">
-            <i data-lucide="image" class="w-5 h-5 text-white"></i>
-            <input id="file-input-gallery" type="file" accept="image/*" class="hidden" />
-          </label>
-
-          <button id="btn-shutter" aria-label="ถ่ายรูป" class="shutter-btn w-20 h-20 rounded-full border-4 border-white p-1 flex items-center justify-center shadow-xl">
+        <!-- Bottom Native Shutter Bar -->
+        <div class="absolute bottom-[max(24px,env(safe-area-inset-bottom))] inset-x-0 px-8 flex items-center justify-center z-20">
+          <button id="btn-shutter" aria-label="ถ่ายรูป" class="shutter-btn w-[76px] h-[76px] rounded-full border-[4px] border-white p-1.5 flex items-center justify-center shadow-2xl bg-black/20 backdrop-blur-sm">
             <div class="w-full h-full rounded-full bg-white"></div>
           </button>
-
-          <button id="btn-quick-feed" title="ดูรูปทั้งหมด" class="w-11 h-11 rounded-2xl bg-black/55 backdrop-blur border border-white/20 flex items-center justify-center hover:bg-black/75 transition">
-            <i data-lucide="layout-grid" class="w-5 h-5 text-white"></i>
+          <button id="btn-flip-camera" class="absolute right-7 px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/65 active:scale-95 backdrop-blur-md text-[11px] font-semibold text-white/90 border border-white/15 transition">
+            สลับกล้อง
           </button>
         </div>
       </section>
 
-      <!-- VIEW 2: EDITOR & CONFIRMATION (After Snap, Before Upload) -->
-      <section id="view-editor" class="hidden flex-1 relative flex flex-col bg-black overflow-hidden">
-        <div id="editor-stage" class="flex-1 relative overflow-hidden flex items-center justify-center bg-zinc-950">
+      <!-- VIEW 2: PRO EDITOR & PRE-UPLOAD CONFIRMATION -->
+      <section id="view-editor" class="view-panel hidden flex-1 relative flex flex-col bg-black overflow-hidden">
+        <div id="editor-stage" class="flex-1 relative overflow-hidden flex items-center justify-center bg-black">
           <canvas id="editor-canvas" class="max-w-full max-h-full object-contain"></canvas>
           <div id="text-overlay-layer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
         </div>
 
-        <!-- Top Editor Toolbar -->
-        <div class="absolute top-3 inset-x-3 flex items-center justify-between z-20">
-          <button id="btn-retake" class="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-black/80 transition">
-            <i data-lucide="x" class="w-4 h-4"></i>
-            <span>ถ่ายใหม่</span>
+        <!-- Editor Top Floating Actions -->
+        <div class="absolute top-[calc(env(safe-area-inset-top)+56px)] inset-x-4 flex items-center justify-between z-20">
+          <button id="btn-retake" class="px-3.5 py-1.5 rounded-full bg-black/55 hover:bg-black/75 active:scale-95 backdrop-blur-md text-white text-xs font-semibold border border-white/10 transition">
+            ถ่ายใหม่
           </button>
           <div class="flex items-center gap-2">
-            <button id="btn-add-text" class="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-black/80 transition">
-              <i data-lucide="type" class="w-4 h-4"></i>
-              <span>ใส่ข้อความ</span>
+            <button id="btn-clear-texts" class="hidden px-3 py-1.5 rounded-full bg-red-500/80 hover:bg-red-500 active:scale-95 backdrop-blur-md text-white text-xs font-semibold transition">
+              ล้างข้อความ
             </button>
-            <button id="btn-clear-texts" class="hidden px-2.5 py-1.5 rounded-full bg-red-500/80 backdrop-blur text-white text-xs font-semibold flex items-center gap-1 hover:bg-red-500 transition">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <button id="btn-add-text" class="px-3.5 py-1.5 rounded-full bg-white text-zinc-950 active:scale-95 text-xs font-bold shadow-lg transition">
+              Aa ข้อความ
             </button>
           </div>
         </div>
 
-        <!-- Text Composer Drawer -->
-        <div id="text-composer" class="hidden bg-zinc-900/95 backdrop-blur border-t border-zinc-800 p-3 space-y-2.5 z-30">
-          <div class="flex items-center gap-2">
-            <input id="text-input" type="text" maxlength="80" placeholder="พิมพ์ข้อความบนรูป..." class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-pink-500" />
-            <button id="btn-apply-text" class="px-4 py-2 rounded-xl ig-gradient text-white text-xs font-bold shrink-0">เพิ่ม</button>
-          </div>
+        <!-- Pro Text Composer Sheet -->
+        <div id="text-composer" class="hidden absolute inset-x-0 bottom-0 bg-zinc-950/92 backdrop-blur-xl border-t border-white/10 px-4 pt-3.5 pb-[max(16px,env(safe-area-inset-bottom))] space-y-3 z-30">
+          <!-- Font Style Pills -->
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5" id="color-swatches">
-              <button data-color="#ffffff" class="w-6 h-6 rounded-full bg-white border-2 border-pink-500"></button>
-              <button data-color="#000000" class="w-6 h-6 rounded-full bg-black border border-zinc-600"></button>
-              <button data-color="#facc15" class="w-6 h-6 rounded-full bg-yellow-400 border border-zinc-700"></button>
-              <button data-color="#f43f5e" class="w-6 h-6 rounded-full bg-rose-500 border border-zinc-700"></button>
-              <button data-color="#38bdf8" class="w-6 h-6 rounded-full bg-sky-400 border border-zinc-700"></button>
-              <button data-color="#34d399" class="w-6 h-6 rounded-full bg-emerald-400 border border-zinc-700"></button>
+            <div id="font-style-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button data-font="Sora" class="px-3 py-1 rounded-full text-xs font-sora font-bold bg-white text-zinc-950 transition">Sora</button>
+              <button data-font="Inter" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-zinc-200 transition">Modern</button>
+              <button data-font="Playfair Display" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-zinc-200 transition" style="font-family: 'Playfair Display', serif;">Classic</button>
+              <button data-font="JetBrains Mono" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-zinc-200 transition" style="font-family: 'JetBrains Mono', monospace;">Mono</button>
             </div>
-            <button id="btn-toggle-pill" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px] font-medium text-zinc-200 border border-zinc-700">พื้นหลัง: มีกรอบ</button>
+            <button id="btn-toggle-bg-mode" class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-zinc-100 shrink-0 active:scale-95 transition">
+              กรอบ: ทึบ
+            </button>
+          </div>
+
+          <!-- Input Row -->
+          <div class="flex items-center gap-2">
+            <input id="text-input" type="text" maxlength="90" placeholder="พิมพ์ข้อความลงบนรูป..." class="flex-1 bg-white/10 border border-white/15 rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-white/50" />
+            <button id="btn-apply-text" class="px-4 py-2.5 rounded-2xl ig-gradient text-white text-xs font-bold shrink-0 active:scale-95 transition">
+              วางบนรูป
+            </button>
+          </div>
+
+          <!-- Size Slider + Color Swatches -->
+          <div class="flex items-center justify-between gap-3 pt-0.5">
+            <div class="flex items-center gap-2 w-28 shrink-0">
+              <span class="text-[11px] text-zinc-400 font-medium">ขนาด</span>
+              <input id="text-size-slider" type="range" min="16" max="40" value="22" class="pro-slider w-full" />
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="color-swatches">
+              <button data-color="#ffffff" class="w-6 h-6 rounded-full bg-white ring-2 ring-pink-500 ring-offset-2 ring-offset-zinc-950 shrink-0"></button>
+              <button data-color="#09090b" class="w-6 h-6 rounded-full bg-zinc-950 border border-white/40 shrink-0"></button>
+              <button data-color="#facc15" class="w-6 h-6 rounded-full bg-yellow-400 shrink-0"></button>
+              <button data-color="#fb7185" class="w-6 h-6 rounded-full bg-rose-400 shrink-0"></button>
+              <button data-color="#38bdf8" class="w-6 h-6 rounded-full bg-sky-400 shrink-0"></button>
+              <button data-color="#34d399" class="w-6 h-6 rounded-full bg-emerald-400 shrink-0"></button>
+              <button data-color="#c084fc" class="w-6 h-6 rounded-full bg-purple-400 shrink-0"></button>
+            </div>
           </div>
         </div>
 
-        <!-- Bottom Confirm Bar -->
-        <div class="bg-zinc-950/95 border-t border-zinc-900 px-4 py-3 flex items-center justify-between gap-3 z-20">
-          <div class="text-[11px] text-zinc-400 leading-tight">
-            <p class="font-semibold text-zinc-200">ตรวจสอบรูปก่อนอัปโหลด</p>
-            <p>ลากข้อความย้ายตำแหน่งได้ • ลบอัตโนมัติใน 24 ชม.</p>
+        <!-- Bottom Pre-Upload Confirm Bar -->
+        <div id="editor-confirm-bar" class="bg-black/90 backdrop-blur-md border-t border-white/10 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 z-20">
+          <div class="text-[11px] text-zinc-400 leading-snug">
+            <p class="font-semibold text-zinc-100">แน่ใจแล้วอัปโหลดได้เลย</p>
+            <p>ลากข้อความจัดตำแหน่งได้ • ลบใน 24 ชม.</p>
           </div>
-          <button id="btn-confirm-upload" class="px-5 py-2.5 rounded-full ig-gradient text-white text-xs font-bold shadow-lg flex items-center gap-1.5 shrink-0 hover:opacity-95 transition">
-            <i data-lucide="send" class="w-3.5 h-3.5"></i>
-            <span>ยืนยันอัปโหลด</span>
+          <button id="btn-confirm-upload" class="px-5 py-2.5 rounded-full ig-gradient text-white text-xs font-bold shadow-lg shrink-0 active:scale-95 transition">
+            ยืนยันอัปโหลด
           </button>
         </div>
       </section>
 
       <!-- VIEW 3: ALL SNAPS FEED -->
-      <section id="view-feed" class="hidden flex-1 flex flex-col bg-zinc-950 overflow-hidden">
-        <!-- Story Ring Strip -->
-        <div class="px-3 py-3 border-b border-zinc-900 flex items-center justify-between gap-2 shrink-0">
+      <section id="view-feed" class="view-panel hidden flex-1 flex flex-col bg-zinc-950 overflow-hidden pt-[calc(env(safe-area-inset-top)+54px)]">
+        <div class="px-3 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div id="story-rings" class="flex items-center gap-3 overflow-x-auto no-scrollbar flex-1 py-0.5"></div>
-          <button id="btn-refresh-feed" title="รีเฟรช" class="w-9 h-9 rounded-full bg-zinc-900 hover:bg-zinc-800 flex items-center justify-center shrink-0 transition">
-            <i data-lucide="refresh-cw" class="w-4 h-4 text-zinc-300"></i>
+          <button id="btn-refresh-feed" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-[11px] font-semibold text-zinc-200 shrink-0 transition">
+            รีเฟรช
           </button>
         </div>
 
-        <!-- Grid Gallery -->
-        <div id="feed-scroll" class="flex-1 overflow-y-auto p-2">
-          <div id="feed-loading" class="hidden py-16 flex flex-col items-center justify-center text-zinc-400 text-xs gap-2">
-            <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-pink-500"></i>
-            <span>กำลังโหลดรูปทั้งหมด...</span>
-          </div>
-          <div id="feed-empty" class="hidden py-16 flex flex-col items-center justify-center text-center px-6">
-            <div class="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-3">
-              <i data-lucide="camera" class="w-7 h-7 text-zinc-500"></i>
-            </div>
+        <div id="feed-scroll" class="flex-1 overflow-y-auto p-2 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <div id="feed-loading" class="hidden py-20 text-center text-zinc-400 text-xs">กำลังโหลดรูปทั้งหมด...</div>
+          <div id="feed-empty" class="hidden py-20 flex flex-col items-center justify-center text-center px-6">
             <p class="text-sm font-semibold text-zinc-200">ยังไม่มีรูปใน 24 ชั่วโมงนี้</p>
             <p class="text-xs text-zinc-500 mt-1 mb-4">ถ่ายรูปแรกของคุณได้เลย รูปจะแสดงให้ทุกคนดูได้เรื่อยๆ</p>
-            <button id="btn-empty-snap" class="px-4 py-2 rounded-full ig-gradient text-white text-xs font-bold">ถ่ายรูปเลย</button>
+            <button id="btn-empty-snap" class="px-4 py-2 rounded-full ig-gradient text-white text-xs font-bold active:scale-95 transition">ถ่ายรูปเลย</button>
           </div>
           <div id="feed-grid" class="grid grid-cols-3 gap-1.5"></div>
         </div>
       </section>
 
-      <!-- STORY FULLSCREEN VIEWER MODAL -->
-      <div id="story-viewer" class="hidden absolute inset-0 bg-black z-40 flex flex-col">
-        <!-- Progress Bars -->
+      <!-- STORY FULLSCREEN VIEWER -->
+      <div id="story-viewer" class="hidden absolute inset-0 bg-black z-40 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <div id="story-progress-bars" class="flex gap-1 px-2.5 pt-2.5 z-20"></div>
-        <!-- Story Header -->
-        <div class="flex items-center justify-between px-3 py-2.5 z-20">
-          <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-full ig-gradient flex items-center justify-center text-[11px] font-bold">IS</div>
-            <div>
-              <p class="text-xs font-bold text-white leading-none">innath snap</p>
-              <p id="story-meta" class="text-[10px] text-zinc-300 mt-0.5"></p>
-            </div>
+        <div class="flex items-center justify-between px-3.5 py-2.5 z-20">
+          <div>
+            <p class="font-sora text-xs font-bold text-white leading-none">Innath Snap</p>
+            <p id="story-meta" class="text-[10px] text-zinc-300 mt-0.5"></p>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-story-pause" class="w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center">
-              <i data-lucide="pause" class="w-4 h-4"></i>
-            </button>
-            <button id="btn-story-close" class="w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
+            <button id="btn-story-pause" class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold text-white active:scale-95">พัก</button>
+            <button id="btn-story-close" class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold text-white active:scale-95">ปิด</button>
           </div>
         </div>
-        <!-- Story Image + Tap Zones -->
         <div class="flex-1 relative flex items-center justify-center overflow-hidden">
           <img id="story-image" src="" alt="Snap" class="max-w-full max-h-full object-contain select-none" />
           <div id="story-tap-prev" class="absolute inset-y-0 left-0 w-1/3 z-10 cursor-pointer"></div>
@@ -244,17 +287,8 @@
 
     </main>
 
-    <!-- Footer Copyright -->
-    <footer class="px-4 py-1.5 border-t border-zinc-900 bg-zinc-950 flex items-center justify-between text-[10px] text-zinc-500 shrink-0">
-      <span>© nternath • innath snap</span>
-      <span id="network-status" class="flex items-center gap-1 text-emerald-400">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span>พร้อมใช้งาน</span>
-      </span>
-    </footer>
-
     <!-- Toast Container -->
-    <div id="toast-container" class="absolute top-14 inset-x-4 flex flex-col gap-1.5 pointer-events-none z-50"></div>
+    <div id="toast-container" class="absolute top-[calc(env(safe-area-inset-top)+56px)] inset-x-4 flex flex-col gap-1.5 pointer-events-none z-50"></div>
   </div>
 
   <script>
@@ -276,7 +310,9 @@
         capturedImage: null,
         overlays: [],
         selectedColor: '#ffffff',
-        usePillBg: true,
+        selectedFont: 'Sora',
+        selectedSize: 22,
+        bgMode: 'solid', // 'solid' | 'glass' | 'none'
         uploadQueue: [],
         snaps: [],
         storyIndex: 0,
@@ -288,7 +324,7 @@
       };
 
       const el = {
-        btnTabCamera: document.getElementById('btn-tab-camera'),
+        btnBrandHome: document.getElementById('btn-brand-home'),
         btnTabFeed: document.getElementById('btn-tab-feed'),
         feedCountBadge: document.getElementById('feed-count-badge'),
         uploadQueueBar: document.getElementById('upload-queue-bar'),
@@ -296,14 +332,14 @@
         viewEditor: document.getElementById('view-editor'),
         viewFeed: document.getElementById('view-feed'),
         video: document.getElementById('camera-video'),
+        shutterFlashLayer: document.getElementById('shutter-flash-layer'),
         cameraFallback: document.getElementById('camera-fallback'),
         cameraErrorMsg: document.getElementById('camera-error-msg'),
         btnRetryCamera: document.getElementById('btn-retry-camera'),
         btnFlipCamera: document.getElementById('btn-flip-camera'),
         btnShutter: document.getElementById('btn-shutter'),
-        btnQuickFeed: document.getElementById('btn-quick-feed'),
+        fileInputTop: document.getElementById('file-input-top'),
         fileInputFallback: document.getElementById('file-input-fallback'),
-        fileInputGallery: document.getElementById('file-input-gallery'),
         editorStage: document.getElementById('editor-stage'),
         editorCanvas: document.getElementById('editor-canvas'),
         textOverlayLayer: document.getElementById('text-overlay-layer'),
@@ -311,10 +347,12 @@
         btnAddText: document.getElementById('btn-add-text'),
         btnClearTexts: document.getElementById('btn-clear-texts'),
         textComposer: document.getElementById('text-composer'),
+        fontStylePills: document.getElementById('font-style-pills'),
+        btnToggleBgMode: document.getElementById('btn-toggle-bg-mode'),
         textInput: document.getElementById('text-input'),
         btnApplyText: document.getElementById('btn-apply-text'),
+        textSizeSlider: document.getElementById('text-size-slider'),
         colorSwatches: document.getElementById('color-swatches'),
-        btnTogglePill: document.getElementById('btn-toggle-pill'),
         btnConfirmUpload: document.getElementById('btn-confirm-upload'),
         storyRings: document.getElementById('story-rings'),
         btnRefreshFeed: document.getElementById('btn-refresh-feed'),
@@ -331,27 +369,27 @@
         btnStoryClose: document.getElementById('btn-story-close'),
         storyTapPrev: document.getElementById('story-tap-prev'),
         storyTapNext: document.getElementById('story-tap-next'),
-        networkStatus: document.getElementById('network-status'),
         toastContainer: document.getElementById('toast-container')
       };
 
+      // Native anti-zoom guards
+      document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+
       function showToast(message, type) {
         const toast = document.createElement('div');
-        const bg = type === 'error' ? 'bg-red-600/95' : type === 'success' ? 'bg-emerald-600/95' : 'bg-zinc-800/95';
-        toast.className = `${bg} text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-lg backdrop-blur border border-white/10 transition-opacity duration-300`;
+        const bg = type === 'error' ? 'bg-red-600/95' : type === 'success' ? 'bg-emerald-600/95' : 'bg-zinc-900/95';
+        toast.className = `${bg} text-white text-xs font-medium px-3.5 py-2.5 rounded-2xl shadow-lg backdrop-blur-md border border-white/10 transition-opacity duration-300`;
         toast.textContent = message;
         el.toastContainer.appendChild(toast);
         setTimeout(() => {
           toast.style.opacity = '0';
           setTimeout(() => toast.remove(), 300);
-        }, 2800);
-      }
-
-      function updateNetworkIndicator() {
-        const online = navigator.onLine;
-        el.networkStatus.innerHTML = online
-          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>พร้อมใช้งาน</span>'
-          : '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span class="text-amber-400">ออฟไลน์ — รอเน็ต</span>';
+        }, 2500);
       }
 
       function headers(extra) {
@@ -364,15 +402,15 @@
       function switchTab(tab) {
         state.activeTab = tab;
         if (tab === 'camera') {
-          el.btnTabCamera.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-950 transition flex items-center gap-1.5';
-          el.btnTabFeed.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5 relative';
+          el.btnTabFeed.classList.remove('bg-white', 'text-zinc-950');
+          el.btnTabFeed.classList.add('bg-white/12', 'text-white');
           el.viewFeed.classList.add('hidden');
           el.viewEditor.classList.add('hidden');
           el.viewCamera.classList.remove('hidden');
           startCamera();
         } else {
-          el.btnTabFeed.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-950 transition flex items-center gap-1.5 relative';
-          el.btnTabCamera.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5';
+          el.btnTabFeed.classList.remove('bg-white/12', 'text-white');
+          el.btnTabFeed.classList.add('bg-white', 'text-zinc-950');
           el.viewCamera.classList.add('hidden');
           el.viewEditor.classList.add('hidden');
           el.viewFeed.classList.remove('hidden');
@@ -397,7 +435,7 @@
           el.video.style.transform = state.facingMode === 'user' ? 'scaleX(-1)' : 'none';
           el.cameraFallback.classList.add('hidden');
         } catch (err) {
-          el.cameraErrorMsg.textContent = 'ไม่สามารถเข้าถึงกล้องได้ (' + (err.name || 'Permission denied') + ')';
+          el.cameraErrorMsg.textContent = 'อนุญาตการใช้กล้อง หรือกด "อัปรูป" ที่มุมซ้ายบนเพื่อเลือกรูป';
           el.cameraFallback.classList.remove('hidden');
         }
       }
@@ -423,9 +461,13 @@
 
       function captureFromVideo() {
         if (!el.video.videoWidth) {
-          showToast('กล้องยังไม่พร้อม กรุณารอสักครู่หรือเลือกรูป', 'error');
+          showToast('กล้องยังไม่พร้อม กรุณากดอัปรูปที่มุมซ้ายบน', 'error');
           return;
         }
+        el.shutterFlashLayer.classList.remove('shutter-flash');
+        void el.shutterFlashLayer.offsetWidth;
+        el.shutterFlashLayer.classList.add('shutter-flash');
+
         const tempCanvas = document.createElement('canvas');
         tempCanvas.width = el.video.videoWidth;
         tempCanvas.height = el.video.videoHeight;
@@ -472,31 +514,63 @@
         el.textOverlayLayer.innerHTML = '';
         el.btnClearTexts.classList.toggle('hidden', state.overlays.length === 0);
 
-        state.overlays.forEach((item) => {
+        state.overlays.forEach((item, idx) => {
           const node = document.createElement('div');
-          node.className = 'text-overlay-item absolute pointer-events-auto px-3 py-1.5 rounded-xl font-bold text-center whitespace-pre-wrap max-w-[85%] shadow-md';
+          node.className = 'text-overlay-item group absolute pointer-events-auto px-3.5 py-1.5 rounded-2xl font-bold text-center whitespace-pre-wrap max-w-[86%]';
           node.style.left = item.xPct + '%';
           node.style.top = item.yPct + '%';
-          node.style.transform = 'translate(-50%, -50%)';
+          node.style.transform = 'translate3d(-50%, -50%, 0)';
           node.style.color = item.color;
-          node.style.fontSize = '18px';
-          if (item.pill) {
-            node.style.backgroundColor = item.color === '#000000' ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.68)';
+          node.style.fontSize = item.size + 'px';
+          node.style.fontFamily = `'${item.font}', sans-serif`;
+          node.style.lineHeight = '1.25';
+
+          if (item.bgMode === 'solid') {
+            node.style.backgroundColor = item.color === '#09090b' ? 'rgba(255,255,255,0.95)' : 'rgba(9,9,11,0.82)';
+            node.style.boxShadow = '0 6px 20px rgba(0,0,0,0.35)';
+          } else if (item.bgMode === 'glass') {
+            node.style.backgroundColor = 'rgba(255,255,255,0.18)';
+            node.style.backdropFilter = 'blur(12px)';
+            node.style.border = '1px solid rgba(255,255,255,0.28)';
           } else {
-            node.style.textShadow = '0 2px 8px rgba(0,0,0,0.9)';
+            node.style.textShadow = '0 3px 12px rgba(0,0,0,0.95)';
           }
-          node.textContent = item.text;
+
+          const span = document.createElement('span');
+          span.textContent = item.text;
+          node.appendChild(span);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = '×';
+          delBtn.className = 'absolute -top-2 -right-2 w-5 h-5 rounded-full bg-zinc-900/90 text-white text-xs leading-none flex items-center justify-center border border-white/25 opacity-90 hover:bg-red-500 transition';
+          delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.overlays.splice(idx, 1);
+            renderTextOverlayLayer();
+          });
+          node.appendChild(delBtn);
 
           let dragging = false;
+          let rafId = null;
+          let pendingX = item.xPct;
+          let pendingY = item.yPct;
+
+          const flushPos = () => {
+            rafId = null;
+            item.xPct = pendingX;
+            item.yPct = pendingY;
+            node.style.left = pendingX + '%';
+            node.style.top = pendingY + '%';
+          };
+
           const onMove = (clientX, clientY) => {
             if (!dragging) return;
             const rect = el.editorStage.getBoundingClientRect();
-            const xPct = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
-            const yPct = Math.max(10, Math.min(90, ((clientY - rect.top) / rect.height) * 100));
-            item.xPct = xPct;
-            item.yPct = yPct;
-            node.style.left = xPct + '%';
-            node.style.top = yPct + '%';
+            pendingX = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+            pendingY = Math.max(12, Math.min(88, ((clientY - rect.top) / rect.height) * 100));
+            if (!rafId) rafId = requestAnimationFrame(flushPos);
           };
 
           node.addEventListener('pointerdown', (e) => {
@@ -525,28 +599,35 @@
           state.overlays.forEach((item) => {
             const x = (item.xPct / 100) * canvas.width;
             const y = (item.yPct / 100) * canvas.height;
-            const fontSize = Math.round(18 * scaleFactor);
-            ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+            const fontSize = Math.round(item.size * scaleFactor);
+            ctx.font = `700 ${fontSize}px '${item.font}', sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
             const metrics = ctx.measureText(item.text);
-            const padX = 12 * scaleFactor;
+            const padX = 14 * scaleFactor;
             const padY = 8 * scaleFactor;
             const boxW = metrics.width + padX * 2;
-            const boxH = fontSize + padY * 2;
+            const boxH = fontSize * 1.25 + padY * 2;
 
-            if (item.pill) {
-              ctx.fillStyle = item.color === '#000000' ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.68)';
-              const r = 10 * scaleFactor;
+            if (item.bgMode === 'solid' || item.bgMode === 'glass') {
+              ctx.fillStyle = item.bgMode === 'glass'
+                ? 'rgba(255,255,255,0.22)'
+                : (item.color === '#09090b' ? 'rgba(255,255,255,0.95)' : 'rgba(9,9,11,0.82)');
+              const r = 14 * scaleFactor;
               ctx.beginPath();
               ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, r);
               ctx.fill();
+              if (item.bgMode === 'glass') {
+                ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+                ctx.lineWidth = Math.max(1, scaleFactor);
+                ctx.stroke();
+              }
               ctx.shadowColor = 'transparent';
             } else {
-              ctx.shadowColor = 'rgba(0,0,0,0.9)';
-              ctx.shadowBlur = 8 * scaleFactor;
-              ctx.shadowOffsetY = 2 * scaleFactor;
+              ctx.shadowColor = 'rgba(0,0,0,0.95)';
+              ctx.shadowBlur = 10 * scaleFactor;
+              ctx.shadowOffsetY = 3 * scaleFactor;
             }
 
             ctx.fillStyle = item.color;
@@ -554,7 +635,7 @@
             ctx.shadowColor = 'transparent';
           });
 
-          canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.88);
+          canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.9);
         });
       }
 
@@ -591,7 +672,7 @@
         setTimeout(() => {
           state.uploadQueue = state.uploadQueue.filter(u => u.id !== id);
           renderUploadQueue();
-        }, 1200);
+        }, 1000);
       }
 
       function processUploadItem(item) {
@@ -655,7 +736,7 @@
               setTimeout(() => {
                 state.uploadQueue = state.uploadQueue.filter(u => u.id !== item.id);
                 renderUploadQueue();
-              }, 2000);
+              }, 1800);
             } catch (err) {
               scheduleRetry(item);
             }
@@ -692,7 +773,7 @@
 
         state.uploadQueue.forEach((item) => {
           const row = document.createElement('div');
-          row.className = 'flex items-center gap-2.5 bg-zinc-950/90 border border-zinc-800 rounded-xl p-2';
+          row.className = 'flex items-center gap-2.5 bg-zinc-950/90 backdrop-blur-md border border-white/10 rounded-2xl p-2 shadow-lg';
 
           const statusText = item.status === 'done'
             ? 'อัปโหลดสำเร็จ'
@@ -705,13 +786,13 @@
             : `กำลังอัปโหลด ${item.progress}%`;
 
           row.innerHTML = `
-            <img src="${item.thumbUrl}" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-zinc-700" alt="thumb" />
+            <img src="${item.thumbUrl}" class="w-9 h-9 rounded-xl object-cover shrink-0 border border-white/15" alt="thumb" />
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between text-[11px] mb-1">
-                <span class="font-medium text-zinc-200 truncate">${statusText}</span>
+                <span class="font-medium text-zinc-100 truncate">${statusText}</span>
                 <span class="text-zinc-400">${item.progress}%</span>
               </div>
-              <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
                 <div class="h-full ${item.status === 'done' ? 'bg-emerald-500' : 'ig-gradient'} transition-all duration-200" style="width: ${item.progress}%"></div>
               </div>
             </div>
@@ -719,7 +800,7 @@
 
           if (item.status !== 'done' && item.status !== 'cancelled') {
             const cancelBtn = document.createElement('button');
-            cancelBtn.className = 'px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 text-[11px] font-semibold shrink-0 transition';
+            cancelBtn.className = 'px-2.5 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/35 active:scale-95 text-red-300 text-[11px] font-semibold shrink-0 transition';
             cancelBtn.textContent = 'ยกเลิก';
             cancelBtn.addEventListener('click', () => cancelUploadItem(item.id));
             row.appendChild(cancelBtn);
@@ -775,20 +856,20 @@
 
         state.snaps.forEach((snap, idx) => {
           const ringBtn = document.createElement('button');
-          ringBtn.className = 'flex flex-col items-center gap-1 shrink-0 group';
+          ringBtn.className = 'flex flex-col items-center gap-1 shrink-0 active:scale-95 transition';
           ringBtn.innerHTML = `
             <div class="w-14 h-14 rounded-full ig-ring">
               <img src="${snap.image_url}" class="w-full h-full rounded-full object-cover border-2 border-zinc-950" alt="story" />
             </div>
-            <span class="text-[10px] text-zinc-400 group-hover:text-white truncate w-14 text-center">${formatTimeAgo(snap.created_at)}</span>
+            <span class="text-[10px] text-zinc-400 truncate w-14 text-center">${formatTimeAgo(snap.created_at)}</span>
           `;
           ringBtn.addEventListener('click', () => openStoryViewer(idx));
           el.storyRings.appendChild(ringBtn);
 
           const tile = document.createElement('button');
-          tile.className = 'aspect-[3/4] relative rounded-xl overflow-hidden bg-zinc-900 group';
+          tile.className = 'aspect-[3/4] relative rounded-xl overflow-hidden bg-zinc-900 active:scale-[0.98] transition';
           tile.innerHTML = `
-            <img src="${snap.image_url}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" alt="snap" />
+            <img src="${snap.image_url}" loading="lazy" class="w-full h-full object-cover" alt="snap" />
             <div class="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex items-center justify-between text-[10px] text-zinc-200">
               <span>${formatRemaining(snap.expires_at)}</span>
             </div>
@@ -802,6 +883,7 @@
         if (state.snaps.length === 0) return;
         state.storyIndex = Math.max(0, Math.min(index, state.snaps.length - 1));
         state.storyPaused = false;
+        el.btnStoryPause.textContent = 'พัก';
         el.storyViewer.classList.remove('hidden');
         renderStorySlide();
       }
@@ -876,10 +958,11 @@
         }
       }
 
-      // Event Bindings
-      el.btnTabCamera.addEventListener('click', () => switchTab('camera'));
-      el.btnTabFeed.addEventListener('click', () => switchTab('feed'));
-      el.btnQuickFeed.addEventListener('click', () => switchTab('feed'));
+      // Events
+      el.btnBrandHome.addEventListener('click', () => switchTab('camera'));
+      el.btnTabFeed.addEventListener('click', () => {
+        switchTab(state.activeTab === 'feed' ? 'camera' : 'feed');
+      });
       el.btnEmptySnap.addEventListener('click', () => switchTab('camera'));
       el.btnRetryCamera.addEventListener('click', startCamera);
       el.btnFlipCamera.addEventListener('click', () => {
@@ -887,8 +970,14 @@
         startCamera();
       });
       el.btnShutter.addEventListener('click', captureFromVideo);
-      el.fileInputFallback.addEventListener('change', (e) => handleFileSelection(e.target.files[0]));
-      el.fileInputGallery.addEventListener('change', (e) => handleFileSelection(e.target.files[0]));
+      el.fileInputTop.addEventListener('change', (e) => {
+        handleFileSelection(e.target.files[0]);
+        e.target.value = '';
+      });
+      el.fileInputFallback.addEventListener('change', (e) => {
+        handleFileSelection(e.target.files[0]);
+        e.target.value = '';
+      });
 
       el.btnRetake.addEventListener('click', () => {
         state.capturedImage = null;
@@ -908,17 +997,38 @@
         renderTextOverlayLayer();
       });
 
-      el.colorSwatches.querySelectorAll('button').forEach((btn) => {
+      el.fontStylePills.querySelectorAll('button').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.selectedColor = btn.dataset.color;
-          el.colorSwatches.querySelectorAll('button').forEach(b => b.classList.remove('border-2', 'border-pink-500'));
-          btn.classList.add('border-2', 'border-pink-500');
+          state.selectedFont = btn.dataset.font;
+          el.fontStylePills.querySelectorAll('button').forEach(b => {
+            b.classList.remove('bg-white', 'text-zinc-950');
+            b.classList.add('bg-white/10', 'text-zinc-200');
+          });
+          btn.classList.remove('bg-white/10', 'text-zinc-200');
+          btn.classList.add('bg-white', 'text-zinc-950');
         });
       });
 
-      el.btnTogglePill.addEventListener('click', () => {
-        state.usePillBg = !state.usePillBg;
-        el.btnTogglePill.textContent = state.usePillBg ? 'พื้นหลัง: มีกรอบ' : 'พื้นหลัง: ไม่มีกรอบ';
+      el.btnToggleBgMode.addEventListener('click', () => {
+        const order = ['solid', 'glass', 'none'];
+        const labels = { solid: 'กรอบ: ทึบ', glass: 'กรอบ: ใส', none: 'กรอบ: ไม่มี' };
+        const next = order[(order.indexOf(state.bgMode) + 1) % order.length];
+        state.bgMode = next;
+        el.btnToggleBgMode.textContent = labels[next];
+      });
+
+      el.textSizeSlider.addEventListener('input', (e) => {
+        state.selectedSize = Number(e.target.value) || 22;
+      });
+
+      el.colorSwatches.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedColor = btn.dataset.color;
+          el.colorSwatches.querySelectorAll('button').forEach(b => {
+            b.classList.remove('ring-2', 'ring-pink-500', 'ring-offset-2', 'ring-offset-zinc-950');
+          });
+          btn.classList.add('ring-2', 'ring-pink-500', 'ring-offset-2', 'ring-offset-zinc-950');
+        });
       });
 
       el.btnApplyText.addEventListener('click', () => {
@@ -927,9 +1037,11 @@
         state.overlays.push({
           text: val,
           color: state.selectedColor,
-          pill: state.usePillBg,
+          font: state.selectedFont,
+          size: state.selectedSize,
+          bgMode: state.bgMode,
           xPct: 50,
-          yPct: 50
+          yPct: 48
         });
         el.textInput.value = '';
         el.textComposer.classList.add('hidden');
@@ -957,19 +1069,13 @@
       el.storyTapPrev.addEventListener('click', prevStory);
       el.btnStoryPause.addEventListener('click', () => {
         state.storyPaused = !state.storyPaused;
-        el.btnStoryPause.innerHTML = state.storyPaused
-          ? '<i data-lucide="play" class="w-4 h-4"></i>'
-          : '<i data-lucide="pause" class="w-4 h-4"></i>';
-        if (window.lucide) lucide.createIcons();
+        el.btnStoryPause.textContent = state.storyPaused ? 'เล่นต่อ' : 'พัก';
       });
 
       window.addEventListener('online', () => {
-        updateNetworkIndicator();
         state.uploadQueue.filter(u => u.status === 'waiting' || u.status === 'retrying').forEach(processUploadItem);
       });
-      window.addEventListener('offline', updateNetworkIndicator);
 
-      // Public Modular API for embedding into other apps
       window.InnathSnap = {
         copyright: CONFIG.copyright,
         setConfig: (opts) => Object.assign(CONFIG, opts || {}),
@@ -978,9 +1084,6 @@
         refresh: fetchSnaps
       };
 
-      // Init
-      if (window.lucide) lucide.createIcons();
-      updateNetworkIndicator();
       switchTab('camera');
       fetchSnaps();
       state.pollTimer = setInterval(() => {
