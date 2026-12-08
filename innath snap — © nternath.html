@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="copyright" content="nternath" />
+  <title>innath snap — © nternath</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090b;
+      color: #fafafa;
+      overscroll-behavior: none;
+    }
+    .ig-gradient {
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    }
+    .ig-ring {
+      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      padding: 2.5px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .shutter-btn {
+      transition: transform 0.12s ease;
+    }
+    .shutter-btn:active {
+      transform: scale(0.9);
+    }
+    .text-overlay-item {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .text-overlay-item:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center bg-zinc-950 text-zinc-50">
+  <div id="innath-snap-root" class="w-full max-w-md h-[100dvh] sm:h-[860px] sm:max-h-[94dvh] sm:rounded-3xl sm:border sm:border-zinc-800 bg-zinc-950 flex flex-col overflow-hidden relative shadow-2xl">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between px-4 py-3 border-b border-zinc-900 bg-zinc-950/90 backdrop-blur z-20 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl ig-gradient flex items-center justify-center shadow-md">
+          <i data-lucide="aperture" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-none">innath snap</h1>
+          <p class="text-[10px] text-zinc-400 mt-0.5">© nternath • 24h Ephemeral</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-tab-camera" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-950 transition flex items-center gap-1.5">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span>ถ่ายรูป</span>
+        </button>
+        <button id="btn-tab-feed" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5 relative">
+          <i data-lucide="images" class="w-3.5 h-3.5"></i>
+          <span>ดูทั้งหมด</span>
+          <span id="feed-count-badge" class="hidden px-1.5 py-0.2 text-[10px] rounded-full ig-gradient text-white font-bold">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Upload Queue Strip (Visible whenever items are queued/uploading/retrying) -->
+    <div id="upload-queue-bar" class="hidden bg-zinc-900/95 border-b border-zinc-800 px-3 py-2 space-y-2 z-20 shrink-0 max-h-36 overflow-y-auto no-scrollbar"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 relative overflow-hidden flex flex-col">
+
+      <!-- VIEW 1: CAMERA -->
+      <section id="view-camera" class="flex-1 relative flex flex-col bg-black overflow-hidden">
+        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+        <!-- Camera Fallback State -->
+        <div id="camera-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-zinc-950">
+          <div class="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4">
+            <i data-lucide="camera-off" class="w-8 h-8 text-zinc-400"></i>
+          </div>
+          <p class="text-sm font-semibold text-zinc-200 mb-1">ไม่สามารถเปิดกล้องได้โดยตรง</p>
+          <p id="camera-error-msg" class="text-xs text-zinc-400 mb-5 max-w-xs">อนุญาตการใช้กล้อง หรือเลือกรูปภาพจากเครื่องเพื่อแต่งและอัปโหลดได้ทันที</p>
+          <div class="flex flex-wrap gap-2 justify-center">
+            <button id="btn-retry-camera" class="px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>ลองเปิดกล้องอีกครั้ง</span>
+            </button>
+            <label class="px-4 py-2 rounded-full ig-gradient text-white text-xs font-semibold cursor-pointer transition flex items-center gap-1.5">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>เลือกรูปจากเครื่อง</span>
+              <input id="file-input-fallback" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Top Camera Controls -->
+        <div class="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none z-10">
+          <div class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur text-[11px] font-medium text-zinc-200 flex items-center gap-1.5 pointer-events-auto">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>INSTANT</span>
+          </div>
+          <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="btn-flip-camera" title="สลับกล้อง" class="w-9 h-9 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center hover:bg-black/70 transition">
+              <i data-lucide="switch-camera" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Shutter Controls -->
+        <div class="absolute bottom-5 inset-x-0 px-6 flex items-center justify-between items-center z-10">
+          <label title="เลือกรูปจากคลัง" class="w-11 h-11 rounded-2xl bg-black/55 backdrop-blur border border-white/20 flex items-center justify-center cursor-pointer hover:bg-black/75 transition">
+            <i data-lucide="image" class="w-5 h-5 text-white"></i>
+            <input id="file-input-gallery" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <button id="btn-shutter" aria-label="ถ่ายรูป" class="shutter-btn w-20 h-20 rounded-full border-4 border-white p-1 flex items-center justify-center shadow-xl">
+            <div class="w-full h-full rounded-full bg-white"></div>
+          </button>
+
+          <button id="btn-quick-feed" title="ดูรูปทั้งหมด" class="w-11 h-11 rounded-2xl bg-black/55 backdrop-blur border border-white/20 flex items-center justify-center hover:bg-black/75 transition">
+            <i data-lucide="layout-grid" class="w-5 h-5 text-white"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: EDITOR & CONFIRMATION (After Snap, Before Upload) -->
+      <section id="view-editor" class="hidden flex-1 relative flex flex-col bg-black overflow-hidden">
+        <div id="editor-stage" class="flex-1 relative overflow-hidden flex items-center justify-center bg-zinc-950">
+          <canvas id="editor-canvas" class="max-w-full max-h-full object-contain"></canvas>
+          <div id="text-overlay-layer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+        </div>
+
+        <!-- Top Editor Toolbar -->
+        <div class="absolute top-3 inset-x-3 flex items-center justify-between z-20">
+          <button id="btn-retake" class="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-black/80 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>ถ่ายใหม่</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="btn-add-text" class="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-black/80 transition">
+              <i data-lucide="type" class="w-4 h-4"></i>
+              <span>ใส่ข้อความ</span>
+            </button>
+            <button id="btn-clear-texts" class="hidden px-2.5 py-1.5 rounded-full bg-red-500/80 backdrop-blur text-white text-xs font-semibold flex items-center gap-1 hover:bg-red-500 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Text Composer Drawer -->
+        <div id="text-composer" class="hidden bg-zinc-900/95 backdrop-blur border-t border-zinc-800 p-3 space-y-2.5 z-30">
+          <div class="flex items-center gap-2">
+            <input id="text-input" type="text" maxlength="80" placeholder="พิมพ์ข้อความบนรูป..." class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-pink-500" />
+            <button id="btn-apply-text" class="px-4 py-2 rounded-xl ig-gradient text-white text-xs font-bold shrink-0">เพิ่ม</button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5" id="color-swatches">
+              <button data-color="#ffffff" class="w-6 h-6 rounded-full bg-white border-2 border-pink-500"></button>
+              <button data-color="#000000" class="w-6 h-6 rounded-full bg-black border border-zinc-600"></button>
+              <button data-color="#facc15" class="w-6 h-6 rounded-full bg-yellow-400 border border-zinc-700"></button>
+              <button data-color="#f43f5e" class="w-6 h-6 rounded-full bg-rose-500 border border-zinc-700"></button>
+              <button data-color="#38bdf8" class="w-6 h-6 rounded-full bg-sky-400 border border-zinc-700"></button>
+              <button data-color="#34d399" class="w-6 h-6 rounded-full bg-emerald-400 border border-zinc-700"></button>
+            </div>
+            <button id="btn-toggle-pill" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px] font-medium text-zinc-200 border border-zinc-700">พื้นหลัง: มีกรอบ</button>
+          </div>
+        </div>
+
+        <!-- Bottom Confirm Bar -->
+        <div class="bg-zinc-950/95 border-t border-zinc-900 px-4 py-3 flex items-center justify-between gap-3 z-20">
+          <div class="text-[11px] text-zinc-400 leading-tight">
+            <p class="font-semibold text-zinc-200">ตรวจสอบรูปก่อนอัปโหลด</p>
+            <p>ลากข้อความย้ายตำแหน่งได้ • ลบอัตโนมัติใน 24 ชม.</p>
+          </div>
+          <button id="btn-confirm-upload" class="px-5 py-2.5 rounded-full ig-gradient text-white text-xs font-bold shadow-lg flex items-center gap-1.5 shrink-0 hover:opacity-95 transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>ยืนยันอัปโหลด</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ALL SNAPS FEED -->
+      <section id="view-feed" class="hidden flex-1 flex flex-col bg-zinc-950 overflow-hidden">
+        <!-- Story Ring Strip -->
+        <div class="px-3 py-3 border-b border-zinc-900 flex items-center justify-between gap-2 shrink-0">
+          <div id="story-rings" class="flex items-center gap-3 overflow-x-auto no-scrollbar flex-1 py-0.5"></div>
+          <button id="btn-refresh-feed" title="รีเฟรช" class="w-9 h-9 rounded-full bg-zinc-900 hover:bg-zinc-800 flex items-center justify-center shrink-0 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-zinc-300"></i>
+          </button>
+        </div>
+
+        <!-- Grid Gallery -->
+        <div id="feed-scroll" class="flex-1 overflow-y-auto p-2">
+          <div id="feed-loading" class="hidden py-16 flex flex-col items-center justify-center text-zinc-400 text-xs gap-2">
+            <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-pink-500"></i>
+            <span>กำลังโหลดรูปทั้งหมด...</span>
+          </div>
+          <div id="feed-empty" class="hidden py-16 flex flex-col items-center justify-center text-center px-6">
+            <div class="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-3">
+              <i data-lucide="camera" class="w-7 h-7 text-zinc-500"></i>
+            </div>
+            <p class="text-sm font-semibold text-zinc-200">ยังไม่มีรูปใน 24 ชั่วโมงนี้</p>
+            <p class="text-xs text-zinc-500 mt-1 mb-4">ถ่ายรูปแรกของคุณได้เลย รูปจะแสดงให้ทุกคนดูได้เรื่อยๆ</p>
+            <button id="btn-empty-snap" class="px-4 py-2 rounded-full ig-gradient text-white text-xs font-bold">ถ่ายรูปเลย</button>
+          </div>
+          <div id="feed-grid" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+      </section>
+
+      <!-- STORY FULLSCREEN VIEWER MODAL -->
+      <div id="story-viewer" class="hidden absolute inset-0 bg-black z-40 flex flex-col">
+        <!-- Progress Bars -->
+        <div id="story-progress-bars" class="flex gap-1 px-2.5 pt-2.5 z-20"></div>
+        <!-- Story Header -->
+        <div class="flex items-center justify-between px-3 py-2.5 z-20">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-full ig-gradient flex items-center justify-center text-[11px] font-bold">IS</div>
+            <div>
+              <p class="text-xs font-bold text-white leading-none">innath snap</p>
+              <p id="story-meta" class="text-[10px] text-zinc-300 mt-0.5"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-story-pause" class="w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center">
+              <i data-lucide="pause" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-story-close" class="w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <!-- Story Image + Tap Zones -->
+        <div class="flex-1 relative flex items-center justify-center overflow-hidden">
+          <img id="story-image" src="" alt="Snap" class="max-w-full max-h-full object-contain select-none" />
+          <div id="story-tap-prev" class="absolute inset-y-0 left-0 w-1/3 z-10 cursor-pointer"></div>
+          <div id="story-tap-next" class="absolute inset-y-0 right-0 w-2/3 z-10 cursor-pointer"></div>
+        </div>
+        <div id="story-caption-bar" class="px-4 py-3 bg-gradient-to-t from-black/90 to-transparent text-center text-xs text-zinc-200"></div>
+      </div>
+
+    </main>
+
+    <!-- Footer Copyright -->
+    <footer class="px-4 py-1.5 border-t border-zinc-900 bg-zinc-950 flex items-center justify-between text-[10px] text-zinc-500 shrink-0">
+      <span>© nternath • innath snap</span>
+      <span id="network-status" class="flex items-center gap-1 text-emerald-400">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span>พร้อมใช้งาน</span>
+      </span>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="absolute top-14 inset-x-4 flex flex-col gap-1.5 pointer-events-none z-50"></div>
+  </div>
+
+  <script>
+    (function () {
+      const CONFIG = {
+        supabaseUrl: 'https://rmegmxauvrzkitwbtypa.supabase.co',
+        supabaseKey: 'sb_publishable_62OMtg5Ot47oENwOFWc46Q_2ED_lDcm',
+        bucket: 'innath-snaps',
+        table: 'innath_snaps',
+        copyright: 'nternath',
+        storyDurationMs: 5000,
+        pollIntervalMs: 15000
+      };
+
+      const state = {
+        activeTab: 'camera',
+        stream: null,
+        facingMode: 'environment',
+        capturedImage: null,
+        overlays: [],
+        selectedColor: '#ffffff',
+        usePillBg: true,
+        uploadQueue: [],
+        snaps: [],
+        storyIndex: 0,
+        storyPaused: false,
+        storyTimer: null,
+        storyStartTs: 0,
+        storyElapsed: 0,
+        pollTimer: null
+      };
+
+      const el = {
+        btnTabCamera: document.getElementById('btn-tab-camera'),
+        btnTabFeed: document.getElementById('btn-tab-feed'),
+        feedCountBadge: document.getElementById('feed-count-badge'),
+        uploadQueueBar: document.getElementById('upload-queue-bar'),
+        viewCamera: document.getElementById('view-camera'),
+        viewEditor: document.getElementById('view-editor'),
+        viewFeed: document.getElementById('view-feed'),
+        video: document.getElementById('camera-video'),
+        cameraFallback: document.getElementById('camera-fallback'),
+        cameraErrorMsg: document.getElementById('camera-error-msg'),
+        btnRetryCamera: document.getElementById('btn-retry-camera'),
+        btnFlipCamera: document.getElementById('btn-flip-camera'),
+        btnShutter: document.getElementById('btn-shutter'),
+        btnQuickFeed: document.getElementById('btn-quick-feed'),
+        fileInputFallback: document.getElementById('file-input-fallback'),
+        fileInputGallery: document.getElementById('file-input-gallery'),
+        editorStage: document.getElementById('editor-stage'),
+        editorCanvas: document.getElementById('editor-canvas'),
+        textOverlayLayer: document.getElementById('text-overlay-layer'),
+        btnRetake: document.getElementById('btn-retake'),
+        btnAddText: document.getElementById('btn-add-text'),
+        btnClearTexts: document.getElementById('btn-clear-texts'),
+        textComposer: document.getElementById('text-composer'),
+        textInput: document.getElementById('text-input'),
+        btnApplyText: document.getElementById('btn-apply-text'),
+        colorSwatches: document.getElementById('color-swatches'),
+        btnTogglePill: document.getElementById('btn-toggle-pill'),
+        btnConfirmUpload: document.getElementById('btn-confirm-upload'),
+        storyRings: document.getElementById('story-rings'),
+        btnRefreshFeed: document.getElementById('btn-refresh-feed'),
+        feedLoading: document.getElementById('feed-loading'),
+        feedEmpty: document.getElementById('feed-empty'),
+        btnEmptySnap: document.getElementById('btn-empty-snap'),
+        feedGrid: document.getElementById('feed-grid'),
+        storyViewer: document.getElementById('story-viewer'),
+        storyProgressBars: document.getElementById('story-progress-bars'),
+        storyMeta: document.getElementById('story-meta'),
+        storyImage: document.getElementById('story-image'),
+        storyCaptionBar: document.getElementById('story-caption-bar'),
+        btnStoryPause: document.getElementById('btn-story-pause'),
+        btnStoryClose: document.getElementById('btn-story-close'),
+        storyTapPrev: document.getElementById('story-tap-prev'),
+        storyTapNext: document.getElementById('story-tap-next'),
+        networkStatus: document.getElementById('network-status'),
+        toastContainer: document.getElementById('toast-container')
+      };
+
+      function showToast(message, type) {
+        const toast = document.createElement('div');
+        const bg = type === 'error' ? 'bg-red-600/95' : type === 'success' ? 'bg-emerald-600/95' : 'bg-zinc-800/95';
+        toast.className = `${bg} text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-lg backdrop-blur border border-white/10 transition-opacity duration-300`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      function updateNetworkIndicator() {
+        const online = navigator.onLine;
+        el.networkStatus.innerHTML = online
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>พร้อมใช้งาน</span>'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span class="text-amber-400">ออฟไลน์ — รอเน็ต</span>';
+      }
+
+      function headers(extra) {
+        return Object.assign({
+          'apikey': CONFIG.supabaseKey,
+          'Authorization': 'Bearer ' + CONFIG.supabaseKey
+        }, extra || {});
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        if (tab === 'camera') {
+          el.btnTabCamera.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-950 transition flex items-center gap-1.5';
+          el.btnTabFeed.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5 relative';
+          el.viewFeed.classList.add('hidden');
+          el.viewEditor.classList.add('hidden');
+          el.viewCamera.classList.remove('hidden');
+          startCamera();
+        } else {
+          el.btnTabFeed.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-950 transition flex items-center gap-1.5 relative';
+          el.btnTabCamera.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition flex items-center gap-1.5';
+          el.viewCamera.classList.add('hidden');
+          el.viewEditor.classList.add('hidden');
+          el.viewFeed.classList.remove('hidden');
+          stopCamera();
+          fetchSnaps();
+        }
+      }
+
+      async function startCamera() {
+        stopCamera();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el.cameraFallback.classList.remove('hidden');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: state.facingMode, width: { ideal: 1080 }, height: { ideal: 1920 } },
+            audio: false
+          });
+          state.stream = stream;
+          el.video.srcObject = stream;
+          el.video.style.transform = state.facingMode === 'user' ? 'scaleX(-1)' : 'none';
+          el.cameraFallback.classList.add('hidden');
+        } catch (err) {
+          el.cameraErrorMsg.textContent = 'ไม่สามารถเข้าถึงกล้องได้ (' + (err.name || 'Permission denied') + ')';
+          el.cameraFallback.classList.remove('hidden');
+        }
+      }
+
+      function stopCamera() {
+        if (state.stream) {
+          state.stream.getTracks().forEach(t => t.stop());
+          state.stream = null;
+        }
+      }
+
+      function openEditorWithImage(img) {
+        state.capturedImage = img;
+        state.overlays = [];
+        el.textComposer.classList.add('hidden');
+        el.viewCamera.classList.add('hidden');
+        el.viewFeed.classList.add('hidden');
+        el.viewEditor.classList.remove('hidden');
+        stopCamera();
+        renderEditorCanvas();
+        renderTextOverlayLayer();
+      }
+
+      function captureFromVideo() {
+        if (!el.video.videoWidth) {
+          showToast('กล้องยังไม่พร้อม กรุณารอสักครู่หรือเลือกรูป', 'error');
+          return;
+        }
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = el.video.videoWidth;
+        tempCanvas.height = el.video.videoHeight;
+        const ctx = tempCanvas.getContext('2d');
+        if (state.facingMode === 'user') {
+          ctx.translate(tempCanvas.width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(el.video, 0, 0, tempCanvas.width, tempCanvas.height);
+        const img = new Image();
+        img.onload = () => openEditorWithImage(img);
+        img.src = tempCanvas.toDataURL('image/jpeg', 0.92);
+      }
+
+      function handleFileSelection(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => openEditorWithImage(img);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function renderEditorCanvas() {
+        const img = state.capturedImage;
+        if (!img) return;
+        const maxDim = 1440;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        el.editorCanvas.width = w;
+        el.editorCanvas.height = h;
+        const ctx = el.editorCanvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+      }
+
+      function renderTextOverlayLayer() {
+        el.textOverlayLayer.innerHTML = '';
+        el.btnClearTexts.classList.toggle('hidden', state.overlays.length === 0);
+
+        state.overlays.forEach((item) => {
+          const node = document.createElement('div');
+          node.className = 'text-overlay-item absolute pointer-events-auto px-3 py-1.5 rounded-xl font-bold text-center whitespace-pre-wrap max-w-[85%] shadow-md';
+          node.style.left = item.xPct + '%';
+          node.style.top = item.yPct + '%';
+          node.style.transform = 'translate(-50%, -50%)';
+          node.style.color = item.color;
+          node.style.fontSize = '18px';
+          if (item.pill) {
+            node.style.backgroundColor = item.color === '#000000' ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.68)';
+          } else {
+            node.style.textShadow = '0 2px 8px rgba(0,0,0,0.9)';
+          }
+          node.textContent = item.text;
+
+          let dragging = false;
+          const onMove = (clientX, clientY) => {
+            if (!dragging) return;
+            const rect = el.editorStage.getBoundingClientRect();
+            const xPct = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+            const yPct = Math.max(10, Math.min(90, ((clientY - rect.top) / rect.height) * 100));
+            item.xPct = xPct;
+            item.yPct = yPct;
+            node.style.left = xPct + '%';
+            node.style.top = yPct + '%';
+          };
+
+          node.addEventListener('pointerdown', (e) => {
+            dragging = true;
+            node.setPointerCapture(e.pointerId);
+          });
+          node.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
+          node.addEventListener('pointerup', (e) => {
+            dragging = false;
+            try { node.releasePointerCapture(e.pointerId); } catch (_) {}
+          });
+
+          el.textOverlayLayer.appendChild(node);
+        });
+      }
+
+      function compositeFinalBlob() {
+        return new Promise((resolve) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = el.editorCanvas.width;
+          canvas.height = el.editorCanvas.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(el.editorCanvas, 0, 0);
+
+          const scaleFactor = Math.max(1, canvas.width / 380);
+          state.overlays.forEach((item) => {
+            const x = (item.xPct / 100) * canvas.width;
+            const y = (item.yPct / 100) * canvas.height;
+            const fontSize = Math.round(18 * scaleFactor);
+            ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const metrics = ctx.measureText(item.text);
+            const padX = 12 * scaleFactor;
+            const padY = 8 * scaleFactor;
+            const boxW = metrics.width + padX * 2;
+            const boxH = fontSize + padY * 2;
+
+            if (item.pill) {
+              ctx.fillStyle = item.color === '#000000' ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.68)';
+              const r = 10 * scaleFactor;
+              ctx.beginPath();
+              ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, r);
+              ctx.fill();
+              ctx.shadowColor = 'transparent';
+            } else {
+              ctx.shadowColor = 'rgba(0,0,0,0.9)';
+              ctx.shadowBlur = 8 * scaleFactor;
+              ctx.shadowOffsetY = 2 * scaleFactor;
+            }
+
+            ctx.fillStyle = item.color;
+            ctx.fillText(item.text, x, y);
+            ctx.shadowColor = 'transparent';
+          });
+
+          canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.88);
+        });
+      }
+
+      function enqueueUpload(blob, thumbUrl, captionText) {
+        const id = 'up_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const item = {
+          id,
+          blob,
+          thumbUrl,
+          caption: captionText,
+          progress: 0,
+          status: 'waiting',
+          cancelled: false,
+          xhr: null,
+          retryTimer: null,
+          storagePath: `snap_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`
+        };
+        state.uploadQueue.unshift(item);
+        renderUploadQueue();
+        processUploadItem(item);
+      }
+
+      function cancelUploadItem(id) {
+        const item = state.uploadQueue.find(u => u.id === id);
+        if (!item || item.status === 'done') return;
+        item.cancelled = true;
+        item.status = 'cancelled';
+        if (item.retryTimer) clearTimeout(item.retryTimer);
+        if (item.xhr) {
+          try { item.xhr.abort(); } catch (_) {}
+        }
+        showToast('ยกเลิกการอัปโหลดแล้ว', 'info');
+        renderUploadQueue();
+        setTimeout(() => {
+          state.uploadQueue = state.uploadQueue.filter(u => u.id !== id);
+          renderUploadQueue();
+        }, 1200);
+      }
+
+      function processUploadItem(item) {
+        if (item.cancelled) return;
+        if (!navigator.onLine) {
+          item.status = 'waiting';
+          renderUploadQueue();
+          item.retryTimer = setTimeout(() => processUploadItem(item), 3000);
+          return;
+        }
+
+        item.status = 'uploading';
+        item.progress = 0;
+        renderUploadQueue();
+
+        const uploadUrl = `${CONFIG.supabaseUrl}/storage/v1/object/${CONFIG.bucket}/${item.storagePath}`;
+        const xhr = new XMLHttpRequest();
+        item.xhr = xhr;
+
+        xhr.open('POST', uploadUrl, true);
+        xhr.setRequestHeader('apikey', CONFIG.supabaseKey);
+        xhr.setRequestHeader('Authorization', 'Bearer ' + CONFIG.supabaseKey);
+        xhr.setRequestHeader('Content-Type', 'image/jpeg');
+        xhr.setRequestHeader('x-upsert', 'true');
+
+        xhr.upload.onprogress = (e) => {
+          if (item.cancelled) return;
+          if (e.lengthComputable) {
+            item.progress = Math.min(95, Math.round((e.loaded / e.total) * 95));
+            renderUploadQueue();
+          }
+        };
+
+        xhr.onload = async () => {
+          if (item.cancelled) {
+            fetch(`${CONFIG.supabaseUrl}/storage/v1/object/${CONFIG.bucket}/${item.storagePath}`, {
+              method: 'DELETE',
+              headers: headers()
+            }).catch(() => {});
+            return;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const publicUrl = `${CONFIG.supabaseUrl}/storage/v1/object/public/${CONFIG.bucket}/${item.storagePath}`;
+              const dbRes = await fetch(`${CONFIG.supabaseUrl}/rest/v1/${CONFIG.table}`, {
+                method: 'POST',
+                headers: headers({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+                body: JSON.stringify({
+                  image_url: publicUrl,
+                  storage_path: item.storagePath,
+                  caption: item.caption || '',
+                  author_tag: CONFIG.copyright
+                })
+              });
+              if (!dbRes.ok) throw new Error('DB insert failed');
+              item.progress = 100;
+              item.status = 'done';
+              renderUploadQueue();
+              showToast('อัปโหลดสำเร็จ! เก็บไว้ 24 ชม.', 'success');
+              fetchSnaps();
+              setTimeout(() => {
+                state.uploadQueue = state.uploadQueue.filter(u => u.id !== item.id);
+                renderUploadQueue();
+              }, 2000);
+            } catch (err) {
+              scheduleRetry(item);
+            }
+          } else {
+            scheduleRetry(item);
+          }
+        };
+
+        xhr.onerror = () => {
+          if (!item.cancelled) scheduleRetry(item);
+        };
+        xhr.ontimeout = () => {
+          if (!item.cancelled) scheduleRetry(item);
+        };
+        xhr.timeout = 45000;
+        xhr.send(item.blob);
+      }
+
+      function scheduleRetry(item) {
+        if (item.cancelled) return;
+        item.status = 'retrying';
+        renderUploadQueue();
+        item.retryTimer = setTimeout(() => processUploadItem(item), 3500);
+      }
+
+      function renderUploadQueue() {
+        if (state.uploadQueue.length === 0) {
+          el.uploadQueueBar.classList.add('hidden');
+          el.uploadQueueBar.innerHTML = '';
+          return;
+        }
+        el.uploadQueueBar.classList.remove('hidden');
+        el.uploadQueueBar.innerHTML = '';
+
+        state.uploadQueue.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5 bg-zinc-950/90 border border-zinc-800 rounded-xl p-2';
+
+          const statusText = item.status === 'done'
+            ? 'อัปโหลดสำเร็จ'
+            : item.status === 'cancelled'
+            ? 'ยกเลิกแล้ว'
+            : item.status === 'waiting'
+            ? 'รออินเทอร์เน็ต...'
+            : item.status === 'retrying'
+            ? 'เน็ตช้า กำลังลองใหม่...'
+            : `กำลังอัปโหลด ${item.progress}%`;
+
+          row.innerHTML = `
+            <img src="${item.thumbUrl}" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-zinc-700" alt="thumb" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <span class="font-medium text-zinc-200 truncate">${statusText}</span>
+                <span class="text-zinc-400">${item.progress}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                <div class="h-full ${item.status === 'done' ? 'bg-emerald-500' : 'ig-gradient'} transition-all duration-200" style="width: ${item.progress}%"></div>
+              </div>
+            </div>
+          `;
+
+          if (item.status !== 'done' && item.status !== 'cancelled') {
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 text-[11px] font-semibold shrink-0 transition';
+            cancelBtn.textContent = 'ยกเลิก';
+            cancelBtn.addEventListener('click', () => cancelUploadItem(item.id));
+            row.appendChild(cancelBtn);
+          }
+
+          el.uploadQueueBar.appendChild(row);
+        });
+      }
+
+      async function fetchSnaps() {
+        if (state.snaps.length === 0) {
+          el.feedLoading.classList.remove('hidden');
+        }
+        try {
+          const nowIso = new Date().toISOString();
+          const url = `${CONFIG.supabaseUrl}/rest/v1/${CONFIG.table}?select=*&expires_at=gt.${encodeURIComponent(nowIso)}&order=created_at.desc&limit=100`;
+          const res = await fetch(url, { headers: headers() });
+          if (!res.ok) throw new Error('Fetch snaps failed');
+          const data = await res.json();
+          state.snaps = Array.isArray(data) ? data : [];
+          renderFeed();
+        } catch (err) {
+          showToast('โหลดรูปไม่สำเร็จ กรุณาลองใหม่', 'error');
+        } finally {
+          el.feedLoading.classList.add('hidden');
+        }
+      }
+
+      function formatRemaining(expiresAt) {
+        const diffMs = new Date(expiresAt).getTime() - Date.now();
+        if (diffMs <= 0) return 'หมดอายุ';
+        const hrs = Math.floor(diffMs / 3600000);
+        const mins = Math.floor((diffMs % 3600000) / 60000);
+        if (hrs > 0) return `เหลือ ${hrs} ชม.`;
+        return `เหลือ ${mins} นาที`;
+      }
+
+      function formatTimeAgo(createdAt) {
+        const diffSec = Math.max(0, Math.floor((Date.now() - new Date(createdAt).getTime()) / 1000));
+        if (diffSec < 60) return 'เมื่อสักครู่';
+        if (diffSec < 3600) return `${Math.floor(diffSec / 60)} นาทีที่แล้ว`;
+        return `${Math.floor(diffSec / 3600)} ชม. ที่แล้ว`;
+      }
+
+      function renderFeed() {
+        const count = state.snaps.length;
+        el.feedCountBadge.textContent = String(count);
+        el.feedCountBadge.classList.toggle('hidden', count === 0);
+
+        el.storyRings.innerHTML = '';
+        el.feedGrid.innerHTML = '';
+        el.feedEmpty.classList.toggle('hidden', count > 0);
+
+        state.snaps.forEach((snap, idx) => {
+          const ringBtn = document.createElement('button');
+          ringBtn.className = 'flex flex-col items-center gap-1 shrink-0 group';
+          ringBtn.innerHTML = `
+            <div class="w-14 h-14 rounded-full ig-ring">
+              <img src="${snap.image_url}" class="w-full h-full rounded-full object-cover border-2 border-zinc-950" alt="story" />
+            </div>
+            <span class="text-[10px] text-zinc-400 group-hover:text-white truncate w-14 text-center">${formatTimeAgo(snap.created_at)}</span>
+          `;
+          ringBtn.addEventListener('click', () => openStoryViewer(idx));
+          el.storyRings.appendChild(ringBtn);
+
+          const tile = document.createElement('button');
+          tile.className = 'aspect-[3/4] relative rounded-xl overflow-hidden bg-zinc-900 group';
+          tile.innerHTML = `
+            <img src="${snap.image_url}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" alt="snap" />
+            <div class="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex items-center justify-between text-[10px] text-zinc-200">
+              <span>${formatRemaining(snap.expires_at)}</span>
+            </div>
+          `;
+          tile.addEventListener('click', () => openStoryViewer(idx));
+          el.feedGrid.appendChild(tile);
+        });
+      }
+
+      function openStoryViewer(index) {
+        if (state.snaps.length === 0) return;
+        state.storyIndex = Math.max(0, Math.min(index, state.snaps.length - 1));
+        state.storyPaused = false;
+        el.storyViewer.classList.remove('hidden');
+        renderStorySlide();
+      }
+
+      function closeStoryViewer() {
+        el.storyViewer.classList.add('hidden');
+        if (state.storyTimer) cancelAnimationFrame(state.storyTimer);
+      }
+
+      function renderStorySlide() {
+        if (state.storyTimer) cancelAnimationFrame(state.storyTimer);
+        const snap = state.snaps[state.storyIndex];
+        if (!snap) {
+          closeStoryViewer();
+          return;
+        }
+        el.storyImage.src = snap.image_url;
+        el.storyMeta.textContent = `${formatTimeAgo(snap.created_at)} • ${formatRemaining(snap.expires_at)}`;
+        el.storyCaptionBar.textContent = snap.caption || '';
+
+        el.storyProgressBars.innerHTML = '';
+        state.snaps.forEach((_, idx) => {
+          const track = document.createElement('div');
+          track.className = 'flex-1 h-1 rounded-full bg-white/30 overflow-hidden';
+          const fill = document.createElement('div');
+          fill.className = 'h-full bg-white';
+          fill.id = `story-fill-${idx}`;
+          fill.style.width = idx < state.storyIndex ? '100%' : '0%';
+          track.appendChild(fill);
+          el.storyProgressBars.appendChild(track);
+        });
+
+        state.storyElapsed = 0;
+        state.storyStartTs = performance.now();
+        tickStory();
+      }
+
+      function tickStory() {
+        if (el.storyViewer.classList.contains('hidden')) return;
+        if (!state.storyPaused) {
+          const now = performance.now();
+          state.storyElapsed += now - state.storyStartTs;
+          state.storyStartTs = now;
+          const pct = Math.min(100, (state.storyElapsed / CONFIG.storyDurationMs) * 100);
+          const fill = document.getElementById(`story-fill-${state.storyIndex}`);
+          if (fill) fill.style.width = pct + '%';
+          if (state.storyElapsed >= CONFIG.storyDurationMs) {
+            nextStory();
+            return;
+          }
+        } else {
+          state.storyStartTs = performance.now();
+        }
+        state.storyTimer = requestAnimationFrame(tickStory);
+      }
+
+      function nextStory() {
+        if (state.storyIndex < state.snaps.length - 1) {
+          state.storyIndex += 1;
+          renderStorySlide();
+        } else {
+          closeStoryViewer();
+        }
+      }
+
+      function prevStory() {
+        if (state.storyIndex > 0) {
+          state.storyIndex -= 1;
+          renderStorySlide();
+        } else {
+          renderStorySlide();
+        }
+      }
+
+      // Event Bindings
+      el.btnTabCamera.addEventListener('click', () => switchTab('camera'));
+      el.btnTabFeed.addEventListener('click', () => switchTab('feed'));
+      el.btnQuickFeed.addEventListener('click', () => switchTab('feed'));
+      el.btnEmptySnap.addEventListener('click', () => switchTab('camera'));
+      el.btnRetryCamera.addEventListener('click', startCamera);
+      el.btnFlipCamera.addEventListener('click', () => {
+        state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+        startCamera();
+      });
+      el.btnShutter.addEventListener('click', captureFromVideo);
+      el.fileInputFallback.addEventListener('change', (e) => handleFileSelection(e.target.files[0]));
+      el.fileInputGallery.addEventListener('change', (e) => handleFileSelection(e.target.files[0]));
+
+      el.btnRetake.addEventListener('click', () => {
+        state.capturedImage = null;
+        state.overlays = [];
+        switchTab('camera');
+      });
+
+      el.btnAddText.addEventListener('click', () => {
+        el.textComposer.classList.toggle('hidden');
+        if (!el.textComposer.classList.contains('hidden')) {
+          el.textInput.focus();
+        }
+      });
+
+      el.btnClearTexts.addEventListener('click', () => {
+        state.overlays = [];
+        renderTextOverlayLayer();
+      });
+
+      el.colorSwatches.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedColor = btn.dataset.color;
+          el.colorSwatches.querySelectorAll('button').forEach(b => b.classList.remove('border-2', 'border-pink-500'));
+          btn.classList.add('border-2', 'border-pink-500');
+        });
+      });
+
+      el.btnTogglePill.addEventListener('click', () => {
+        state.usePillBg = !state.usePillBg;
+        el.btnTogglePill.textContent = state.usePillBg ? 'พื้นหลัง: มีกรอบ' : 'พื้นหลัง: ไม่มีกรอบ';
+      });
+
+      el.btnApplyText.addEventListener('click', () => {
+        const val = el.textInput.value.trim();
+        if (!val) return;
+        state.overlays.push({
+          text: val,
+          color: state.selectedColor,
+          pill: state.usePillBg,
+          xPct: 50,
+          yPct: 50
+        });
+        el.textInput.value = '';
+        el.textComposer.classList.add('hidden');
+        renderTextOverlayLayer();
+      });
+
+      el.textInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') el.btnApplyText.click();
+      });
+
+      el.btnConfirmUpload.addEventListener('click', async () => {
+        el.btnConfirmUpload.disabled = true;
+        const caption = state.overlays.map(o => o.text).join(' • ');
+        const blob = await compositeFinalBlob();
+        const thumbUrl = URL.createObjectURL(blob);
+        enqueueUpload(blob, thumbUrl, caption);
+        el.btnConfirmUpload.disabled = false;
+        switchTab('camera');
+        showToast('เพิ่มเข้าคิวอัปโหลดแล้ว ถ่ายรูปต่อได้เลย!', 'info');
+      });
+
+      el.btnRefreshFeed.addEventListener('click', fetchSnaps);
+      el.btnStoryClose.addEventListener('click', closeStoryViewer);
+      el.storyTapNext.addEventListener('click', nextStory);
+      el.storyTapPrev.addEventListener('click', prevStory);
+      el.btnStoryPause.addEventListener('click', () => {
+        state.storyPaused = !state.storyPaused;
+        el.btnStoryPause.innerHTML = state.storyPaused
+          ? '<i data-lucide="play" class="w-4 h-4"></i>'
+          : '<i data-lucide="pause" class="w-4 h-4"></i>';
+        if (window.lucide) lucide.createIcons();
+      });
+
+      window.addEventListener('online', () => {
+        updateNetworkIndicator();
+        state.uploadQueue.filter(u => u.status === 'waiting' || u.status === 'retrying').forEach(processUploadItem);
+      });
+      window.addEventListener('offline', updateNetworkIndicator);
+
+      // Public Modular API for embedding into other apps
+      window.InnathSnap = {
+        copyright: CONFIG.copyright,
+        setConfig: (opts) => Object.assign(CONFIG, opts || {}),
+        openCamera: () => switchTab('camera'),
+        openFeed: () => switchTab('feed'),
+        refresh: fetchSnaps
+      };
+
+      // Init
+      if (window.lucide) lucide.createIcons();
+      updateNetworkIndicator();
+      switchTab('camera');
+      fetchSnaps();
+      state.pollTimer = setInterval(() => {
+        if (state.activeTab === 'feed') fetchSnaps();
+      }, CONFIG.pollIntervalMs);
+    })();
+  </script>
+</body>
+</html>
